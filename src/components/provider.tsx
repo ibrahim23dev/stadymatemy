@@ -1,12 +1,13 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { currentUser, isApiConfigured } from "@/lib/api/client";
 type AppContextValue = { student: string | null; setStudent: (name: string | null) => void; saved: string[]; toggleSaved: (slug: string) => void; notice: string; notify: (message: string) => void; authOpen: boolean; setAuthOpen: (open: boolean) => void };
 const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
  const [student, setStudentState] = useState<string | null>(null), [saved, setSaved] = useState<string[]>([]), [notice, setNotice] = useState(""), [authOpen, setAuthOpen] = useState(false);
- useEffect(() => { setStudentState(localStorage.getItem("studymate-student")); setSaved(JSON.parse(localStorage.getItem("studymate-saved") || "[]") as string[]); }, []);
- const setStudent = (name: string | null) => { if (name) localStorage.setItem("studymate-student", name); else localStorage.removeItem("studymate-student"); setStudentState(name); };
+ useEffect(() => { setSaved(JSON.parse(localStorage.getItem("studymate-saved") || "[]") as string[]); if (isApiConfigured()) currentUser().then(user => setStudentState(user.name)).catch(() => setStudentState(null)); }, []);
+ const setStudent = (name: string | null) => setStudentState(name);
  const toggleSaved = (slug: string) => setSaved((current) => { const next = current.includes(slug) ? current.filter((x) => x !== slug) : [...current, slug]; localStorage.setItem("studymate-saved", JSON.stringify(next)); return next; });
  const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2800); };
  return <AppContext.Provider value={{ student, setStudent, saved, toggleSaved, notice, notify, authOpen, setAuthOpen }}>{children}{notice && <div className="toast" role="status">✓ &nbsp;{notice}</div>}{authOpen && <AuthModal />}</AppContext.Provider>;
